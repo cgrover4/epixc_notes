@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function validSection(s) {
+      return s in ['development', 'ui-ux', 'xr2go', 'design', 'audio', 'gdd'];
+    }
+    function validNote(d) {
+      return d.keys().hasOnly(['title', 'body', 'createdAt', 'updatedAt'])
+        && d.title is string && d.title.size() <= 200
+        && d.body is string && d.body.size() <= 100000
+        && d.createdAt is number && d.updatedAt is number;
+    }
+    match /sections/{section}/notes/{note} {
+      allow read: if request.auth != null && validSection(section);
+      allow create, update: if request.auth != null && validSection(section)
+        && validNote(request.resource.data);
+      allow delete: if request.auth != null && validSection(section);
+    }
+  }
+}
